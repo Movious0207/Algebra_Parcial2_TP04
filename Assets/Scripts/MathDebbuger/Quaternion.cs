@@ -1,0 +1,111 @@
+using UnityEngine;
+using CustomMath;
+using System;
+
+namespace CustomMath
+{
+    public struct Quat : IEquatable<Quat>
+    {
+        #region Variables
+        private float x;
+        private float y;
+        private float z;
+        private float w;
+
+        private const float epsilon = 1e-05f;
+        #endregion
+
+        #region Properties
+        public static Quat identity
+        {
+            get
+            {
+                return Quat.identity;
+            }
+        }
+        public Vec3 eulerAngles
+        {
+            get
+            {
+                return new Vec3;
+            }
+        }
+        public Quat normalized
+        {
+            get
+            {
+                return Quat.normalized;
+            }
+        }
+        #endregion
+
+        #region Constructors 
+        public Quat (float x, float y, float z, float w)
+        {
+            this->x = x;
+            this->y = y;
+            this->z = z;
+            this->w = w;
+        }
+    
+        public Quat (Quat quat)
+        {
+            this->x = quat.x;
+            this->y = quat.y;
+            this->z = quat.z;
+            this->w = quat.w;
+        }
+
+        public Quat (Quaternion quat)
+        {
+            this->x = quat.x;
+            this->y = quat.y;
+            this->z = quat.z;
+            this->w = quat.w;
+        }
+        #endregion
+
+        #region Operators
+        public static bool operator ==(Quat lhs, Quat rhs);
+        public static bool operator !=(Quat lhs, Quat rhs);
+        public static bool operator *(Quat rotation, Vec3 point);
+        public static bool operator *(Quat lhs, Quat rhs);
+        public static implicit operator Quaternion(Quat myQuat);
+        public static implicit operator Quat(Quaternion Quat);
+        #endregion
+
+
+        #region StaticMethods
+        public static float Angle(Quat a, Quat b);
+        public static Quat AngleAxis(float angle, Vec3 axis);
+        public static float Dot(Quat a, Quat b);
+        public static Quat Euler(Vec3 euler);
+        public static Quat EulerAngles(Vec3 euler);
+        public static Quat EulerRotation(Vec3 euler);
+        public static Quat FromToRotation(Vec3 fromDirection, Vec3 toDirection);
+        public static Quat Inverse(Quat rotation);
+        public static Quat Lerp(Quat a, Quat b, float t);
+        public static Quat LerpUnclamped(Quat a, Quat b, float t);
+        public static Quat LookRotation(Vec3 forward);
+        public static Quat LookRotation(Vec3 forward, [DefaultValue("Vec3.up")] Vec3 upwards);
+        public static Quat Normalize(Quat q); 
+        public static Quat RotateTowards(Quat from, Quat to, float maxDegreesDelta);
+        public static Quat Slerp(Quat a, Quat b, float t);
+        public static Quat SlerpUnclamped(Quat a, Quat b, float t);
+        public static Vec3 ToEulerAngles(Quat rotation);
+        #endregion
+
+        #region InstanceMethods
+        public void Normalize();
+        public void Set(float newX, float newY, float newZ, float newW);
+        public void SetAxisAngle(Vec3 axis, float angle);
+        public void SetEulerAngles(Vec3 euler);
+        public void SetEulerRotation(Vec3 euler);
+        public void SetFromToRotation(Vec3 fromDirection, Vec3 toDirection);
+        public void SetLookRotation(Vec3 view);
+        public void SetLookRotation(Vec3 view, [DefaultValue("Vec3.up")] Vec3 up);
+        public void ToAngleAxis(out float angle, out Vec3 axis);
+        public Vec3 ToEuler();
+        #endregion
+    }
+}
