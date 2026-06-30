@@ -34,7 +34,12 @@ namespace CustomMath
         {
             get
             {
-                return Quat.normalized;
+                float length = Mathf.Sqrt(w * w + x * x + y * y + z * z);
+        
+                // Evita la división por cero
+                if (length == 0f) return identity;
+
+                return new Quat(x / length, y / length, z / length, w / length);
             }
         }
         #endregion
@@ -42,30 +47,35 @@ namespace CustomMath
         #region Constructors 
         public Quat (float x, float y, float z, float w)
         {
-            this->x = x;
-            this->y = y;
-            this->z = z;
-            this->w = w;
+            this.x = x;
+            this.y = y;
+            this.z = z;
+            this.w = w;
         }
     
         public Quat (Quat quat)
         {
-            this->x = quat.x;
-            this->y = quat.y;
-            this->z = quat.z;
-            this->w = quat.w;
+            this.x = quat.x;
+            this.y = quat.y;
+            this.z = quat.z;
+            this.w = quat.w;
         }
 
         public Quat (Quaternion quat)
         {
-            this->x = quat.x;
-            this->y = quat.y;
-            this->z = quat.z;
-            this->w = quat.w;
+            this.x = quat.x;
+            this.y = quat.y;
+            this.z = quat.z;
+            this.w = quat.w;
         }
         #endregion
 
         #region Operators
+        public bool Equals(Quat other)
+        {
+            return x == other.x && y == other.y && z == other.z && w == other.w;
+        }
+        
         public static bool operator ==(Quat lhs, Quat rhs)
         {
             float difX = lhs.x - rhs.x;
@@ -85,7 +95,7 @@ namespace CustomMath
         }
         public static Quat operator *(Quat lhs, Quat rhs)
         {
-            
+            return Quat.identity;
         }
         public static implicit operator Quaternion(Quat myQuat)
         {
@@ -143,7 +153,7 @@ namespace CustomMath
         {
             return new Quat();
         }
-        public static Quat LookRotation(Vec3 forward, [DefaultValue("Vec3.up")] Vec3 upwards)
+        public static Quat LookRotation(Vec3 forward, Vec3 upwards)
         {
             return new Quat();
         }
@@ -198,17 +208,17 @@ namespace CustomMath
         {
             
         }
-        public void SetLookRotation(Vec3 view, [DefaultValue("Vec3.up")] Vec3 up)
+        public void SetLookRotation(Vec3 view, Vec3 up)
         {
             
         }
         public void ToAngleAxis(out float angle, out Vec3 axis)
         {
-            
+            this.ToAngleAxis(out angle, out axis);
         }
         public Vec3 ToEuler()
         {
-            
+            return new Vec3();
         }
         #endregion
     }
