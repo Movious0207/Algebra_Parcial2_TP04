@@ -119,10 +119,10 @@ namespace CustomMath
         }
         public static Quat operator *(Quat lhs, Quat rhs)
         {
-            float w = lhs.w*rhs.w - lhs.x*rhs.x - lhs.y*rhs.y - lhs.z*rhs.z;
-            float x = lhs.w*rhs.x - lhs.x*rhs.w - lhs.y*rhs.z - lhs.z*rhs.y;
-            float y = lhs.w*rhs.y - lhs.x*rhs.z - lhs.y*rhs.w - lhs.z*rhs.x;
-            float z = lhs.w*rhs.z - lhs.x*rhs.y - lhs.y*rhs.x - lhs.z*rhs.w;
+            float w = lhs.w * rhs.w - lhs.x * rhs.x - lhs.y * rhs.y - lhs.z * rhs.z;
+            float x = lhs.w * rhs.x + lhs.x * rhs.w + lhs.y * rhs.z - lhs.z * rhs.y;
+            float y = lhs.w * rhs.y - lhs.x * rhs.z + lhs.y * rhs.w + lhs.z * rhs.x;
+            float z = lhs.w * rhs.z + lhs.x * rhs.y - lhs.y * rhs.x + lhs.z * rhs.w;
             return new Quat(x,y,z,w);
         }
         public static implicit operator Quaternion(Quat myQuat)
@@ -180,11 +180,11 @@ namespace CustomMath
         }
         public static Quat FromToRotation(Vec3 fromDirection, Vec3 toDirection)
         {
-            Vector3 axis = Vec3.Cross(fromDirection.normalized, toDirection.normalized).normalized;
+            Vec3 axis = Vec3.Cross(fromDirection.normalized, toDirection.normalized).normalized;
     
             float angle = Vec3.Angle(fromDirection, toDirection);
     
-            return Quaternion.AngleAxis(angle, axis);
+            return Quat.AngleAxis(angle, axis);
         }
         public static Quat Inverse(Quat rotation)
         {
@@ -225,18 +225,16 @@ namespace CustomMath
         }
         public static Quat LookRotation(Vec3 forward, Vec3 upwards)
         {
-            Vector3 newForward = forward.normalized;
-            Vector3 newRight = Vector3.Cross(upwards, newForward).normalized;
-            Vector3 newUp = Vector3.Cross(newForward, newRight).normalized;
+            Vec3 newForward = forward.normalized;
+            Vec3 newRight = Vec3.Cross(upwards, newForward).normalized;
+            Vec3 newUp = Vec3.Cross(newForward, newRight).normalized;
 
-            //fill matrix
-            Matrix4x4 mat = Matrix4x4.identity;
+            Mat4x4 mat = Mat4x4.identity;
             mat.SetColumn(0, newRight);
             mat.SetColumn(1, newUp);
             mat.SetColumn(2, newForward);
 
-            //calc quaternion
-            Quaternion quat = Quaternion.identity;
+            Quat quat = Quat.identity;
             quat.w = Mathf.Sqrt(1.0f + mat.m00 + mat.m11 + mat.m22) / 2.0f;
             float q4 = quat.w * 4;
             quat.x = (mat.m21 - mat.m12) / q4;
@@ -251,7 +249,7 @@ namespace CustomMath
         }
         public static Quat RotateTowards(Quat from, Quat to, float maxDegreesDelta)
         {
-            float angle = Quaternion.Angle(from, to);
+            float angle = Quat.Angle(from, to);
     
             if (angle == 0.0f) 
             {
@@ -260,19 +258,19 @@ namespace CustomMath
 
             float t = Mathf.Min(1.0f, maxDegreesDelta / angle);
     
-            return Quaternion.SlerpUnclamped(from, to, t);
+            return Quat.SlerpUnclamped(from, to, t);
         }
         public static Quat Slerp(Quat a, Quat b, float t)
         {
-            return new Quat();
+            return SlerpUnclamped(a,b,Mathf.Clamp01(t));
         }
         public static Quat SlerpUnclamped(Quat a, Quat b, float t)
         {
-            float dot = Quaternion.Dot(a, b);
+            float dot = Quat.Dot(a, b);
 
             if (dot > 0.9995f)
             {
-                Quaternion lerpQuat = new Quaternion(
+                Quat lerpQuat = new Quat(
                    a.x + (b.x - a.x) * t,
                     a.y + (b.y - a.y) * t,
                     a.z + (b.z - a.z) * t,
@@ -283,7 +281,7 @@ namespace CustomMath
 
             if (dot < 0f)
             {
-                b = new Quaternion(-b.x, -b.y, -b.z, -b.w);
+                b = new Quat(-b.x, -b.y, -b.z, -b.w);
                 dot = -dot;
             }
 
@@ -298,7 +296,7 @@ namespace CustomMath
             float ratioA = Mathf.Sin((1f - t) * theta) / sinTheta;
             float ratioB = Mathf.Sin(t * theta) / sinTheta;
 
-            Quaternion result = new Quaternion(
+            Quat result = new Quat(
                 ratioA * a.x + ratioB * b.x,
                 ratioA * a.y + ratioB * b.y,
                 ratioA * a.z + ratioB * b.z,
@@ -337,27 +335,39 @@ namespace CustomMath
         }
         public void SetEulerAngles(Vec3 euler)
         {
-            
+            this = Euler(euler);
         }
         public void SetEulerRotation(Vec3 euler)
         {
-            
+            this = EulerRotation(euler);
         }
         public void SetFromToRotation(Vec3 fromDirection, Vec3 toDirection)
         {
-            
+            this = FromToRotation(fromDirection, toDirection);
         }
         public void SetLookRotation(Vec3 view)
         {
-            
+            this = LookRotation(view, Vec3.Up);
         }
         public void SetLookRotation(Vec3 view, Vec3 up)
         {
-            
+            this = LookRotation(view, up);
         }
         public void ToAngleAxis(out float angle, out Vec3 axis)
         {
-            this.ToAngleAxis(out angle, out axis);
+            Quat q = this.w > 1.0f ? this.normalized : this;
+            
+            angle = 2.0f * (float)Math.Acos(q.w) * Mathf.Rad2Deg;
+            float s = (float)Math.Sqrt(1.0f - q.w * q.w);
+
+            if (s < 0.001f) 
+            {
+                axis = Vec3.Right;
+            }
+            else 
+            {
+                axis = new Vec3(q.x / s, q.y / s, q.z / s);
+            }
         }
         public Vec3 ToEuler()
         {
