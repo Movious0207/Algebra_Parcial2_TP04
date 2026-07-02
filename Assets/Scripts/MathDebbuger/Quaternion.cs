@@ -8,10 +8,10 @@ namespace CustomMath
     public struct Quat : IEquatable<Quat>
     {
         #region Variables
-        private float x;
-        private float y;
-        private float z;
-        private float w;
+        public float x;
+        public float y;
+        public float z;
+        public float w;
 
         private const float epsilon = 1e-05f;
         #endregion
@@ -225,23 +225,67 @@ namespace CustomMath
         }
         public static Quat LookRotation(Vec3 forward, Vec3 upwards)
         {
-            Vec3 newForward = forward.normalized;
-            Vec3 newRight = Vec3.Cross(upwards, newForward).normalized;
-            Vec3 newUp = Vec3.Cross(newForward, newRight).normalized;
+            // 1. Normalizar el vector de avance
+            Vec3 z = forward.normalized;
+    
+            // 2. Calcular la derecha (Right) usando cross product
+            Vec3 x = Vec3.Cross(upwards, z).normalized;
+    
+            // 3. Recalcular el arriba (Up) verdadero, ortogonal a los otros dos
+            Vec3 y = Vec3.Cross(z, x);
 
-            Mat4x4 mat = Mat4x4.identity;
-            mat.SetColumn(0, newRight);
-            mat.SetColumn(1, newUp);
-            mat.SetColumn(2, newForward);
+            // 4. Crear la matriz de rotación 3x3 a partir de los vectores ortonormales
+            // Matriz column-major
+            float m00 = x.x, m01 = y.x, m02 = z.x;
+            float m10 = x.y, m11 = y.y, m12 = z.y;
+            float m20 = x.z, m21 = y.z, m22 = z.z;
 
-            Quat quat = Quat.identity;
-            quat.w = Mathf.Sqrt(1.0f + mat.m00 + mat.m11 + mat.m22) / 2.0f;
-            float q4 = quat.w * 4;
-            quat.x = (mat.m21 - mat.m12) / q4;
-            quat.y = (mat.m02 - mat.m20) / q4;
-            quat.z = (mat.m10 - mat.m01) / q4;
+            float trace = m00 + m11 + m22;
+            Quat q = Quat.identity;
 
-            return quat;
+            // 5. Conversión de matriz a Cuaternión (según el estándar de motores 3D)
+            if (trace > 0.0f)
+            {
+                float s = Mathf.Sqrt(trace + 1.0f);
+                q.w = s * 0.5f;
+                s = 0.5f / s;
+                q.x = (m21 - m12) * s;
+                q.y = (m02 - m20) * s;
+                q.z = (m10 - m01) * s;
+            }
+            else
+            {
+                if ((m00 > m11) && (m00 > m22))
+                {
+                    float s = Mathf.Sqrt(1.0f + m00 - m11 - m22);
+                    q.x = s * 0.5f;
+                    s = 0.5f / s;
+                    q.y = (m10 + m01) * s;
+                    q.z = (m20 + m02) * s;
+                    q.w = (m21 - m12) * s;
+                }
+                else if (m11 > m22)
+                {
+                    float s = Mathf.Sqrt(1.0f + m11 - m00 - m22);
+                    q.y = s * 0.5f;
+                    s = 0.5f / s;
+                    q.x = (m10 + m01) * s;
+                    q.z = (m21 + m12) * s;
+                    q.w = (m02 - m20) * s;
+                }
+                else
+                {
+                    float s = Mathf.Sqrt(1.0f + m22 - m00 - m11);
+                    q.z = s * 0.5f;
+                    s = 0.5f / s;
+                    q.x = (m20 + m02) * s;
+                    q.y = (m21 + m12) * s;
+                    q.w = (m10 - m01) * s;
+                }
+            }
+
+            return q.normalized;
+
         }
         public static Quat Normalize(Quat q)
         {
@@ -371,8 +415,48 @@ namespace CustomMath
         }
         public Vec3 ToEuler()
         {
-            return new Vec3();
+            Vec3 euler = Vec3.Zero;
+
+            float sqw = this.w * this.w;
+            float sqx = this.x * this.x;
+            float sqy = this.y * this.y;
+            float sqz = this.z * this.z;
+
+            float unit = sqx + sqy + sqz + sqw; 
+        
+            float test = this.x * this.w - this.y * this.z;
+
+            const float rad2Deg = 57.29578f;
+
+            if (test > 0.4995f * unit)
+            {
+                euler.y = 2.0f * Mathf.Atan2(this.y, this.w) * rad2Deg;
+                euler.x = 90.0f;
+                euler.z = 0.0f;
+                return euler;
+            }
+            if (test < -0.4995f * unit) 
+            {
+                euler.y = -2.0f * Mathf.Atan2(this.y, this.w) * rad2Deg;
+                euler.x = -90.0f;
+                euler.z = 0.0f;
+                return euler;
+            }
+
+            euler.y = Mathf.Atan2(2.0f * (this.y * this.w + this.x * this.z), sqw - sqx - sqy + sqz) * rad2Deg;
+
+            euler.x = Mathf.Asin(Mathf.Clamp(2.0f * test / unit, -1.0f, 1.0f)) * rad2Deg;
+        
+            euler.z = Mathf.Atan2(2.0f * (this.z * this.w + this.x * this.y), sqw - sqx + sqy - sqz) * rad2Deg;
+
+            return euler;
         }
         #endregion
+
+        
+        public override int GetHashCode()
+        {
+            return x.GetHashCode() ^ y.GetHashCode() ^ z.GetHashCode() ^ w.GetHashCode();
+        }
     }
 }

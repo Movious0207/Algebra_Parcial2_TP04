@@ -1,4 +1,3 @@
-using UnityEngine;
 using CustomMath;
 using System;
 using Unity.VisualScripting;
@@ -31,7 +30,7 @@ namespace CustomMath
         {
             get
             {
-                new Mat4x4(
+                return new Mat4x4(
                 new Vector4(1, 0, 0, 0),
                 new Vector4(0, 1, 0, 0),
                 new Vector4(0, 0, 1, 0),
@@ -53,7 +52,7 @@ namespace CustomMath
                 return Determinant(this);
             }  
         } 
-        public float isIdentity
+        public bool isIdentity
         {
           get
             {
@@ -64,21 +63,98 @@ namespace CustomMath
         {
           get
             {
-                return this.rotation;
+                Vec3 x = new Vec3(this.m00, this.m10, this.m20).normalized;
+                Vec3 y = new Vec3(this.m01, this.m11, this.m21).normalized;
+                Vec3 z = new Vec3(this.m02, this.m12, this.m22).normalized;
+
+                float m00 = x.x; float m01 = y.x; float m02 = z.x;
+                float m10 = x.y; float m11 = y.y; float m12 = z.y;
+                float m20 = x.z; float m21 = y.z; float m22 = z.z;
+
+                float trace = m00 + m11 + m22;
+                Quat q = Quat.identity;
+
+                if (trace > 0.0f)
+                {
+                    float s = UnityEngine.Mathf.Sqrt(trace + 1.0f);
+                    q.w = s * 0.5f;
+                    s = 0.5f / s;
+                    q.x = (m21 - m12) * s;
+                    q.y = (m02 - m20) * s;
+                    q.z = (m10 - m01) * s;
+                }
+                else
+                {
+                    if ((m00 > m11) && (m00 > m22))
+                    {
+                        float s = UnityEngine.Mathf.Sqrt(1.0f + m00 - m11 - m22);
+                        q.x = s * 0.5f;
+                        s = 0.5f / s;
+                        q.y = (m10 + m01) * s;
+                        q.z = (m20 + m02) * s;
+                        q.w = (m21 - m12) * s;
+                    }
+                    else if (m11 > m22)
+                    {
+                        float s = UnityEngine.Mathf.Sqrt(1.0f + m11 - m00 - m22);
+                        q.y = s * 0.5f;
+                        s = 0.5f / s;
+                        q.x = (m10 + m01) * s;
+                        q.z = (m21 + m12) * s;
+                        q.w = (m02 - m20) * s;
+                    }
+                    else
+                    {
+                        float s = UnityEngine.Mathf.Sqrt(1.0f + m22 - m00 - m11);
+                        q.z = s * 0.5f;
+                        s = 0.5f / s;
+                        q.x = (m20 + m02) * s;
+                        q.y = (m21 + m12) * s;
+                        q.w = (m10 - m01) * s;
+                    }
+                }
+
+                return q.normalized;
             }  
         }
         public Vec3 lossyScale
         {
           get
             {
-                return this.lossyScale;
+                float scaleX = UnityEngine.Mathf.Sqrt(this.m00 * this.m00 + this.m10 * this.m10 + this.m20 * this.m20);
+                float scaleY = UnityEngine.Mathf.Sqrt(this.m01 * this.m01 + this.m11 * this.m11 + this.m21 * this.m21);
+                float scaleZ = UnityEngine.Mathf.Sqrt(this.m02 * this.m02 + this.m12 * this.m12 + this.m22 * this.m22);
+
+                return new Vec3(scaleX, scaleY, scaleZ);
             }  
         } 
         public Mat4x4 transpose
         {
           get
             {
-                return transpose(this);
+                Mat4x4 result = Mat4x4.Identity;
+
+                result.m00 = this.m00;
+                result.m10 = this.m01;
+                result.m20 = this.m02;
+                result.m30 = this.m03;
+
+                result.m01 = this.m10;
+                result.m11 = this.m11;
+                result.m21 = this.m12;
+                result.m31 = this.m13;
+
+                result.m02 = this.m20;
+                result.m12 = this.m21;
+                result.m22 = this.m22;
+                result.m32 = this.m23;
+
+                result.m03 = this.m30;
+                result.m13 = this.m31;
+                result.m23 = this.m32;
+                result.m33 = this.m33;
+
+                return result;
             }  
         } 
         #endregion
@@ -86,18 +162,18 @@ namespace CustomMath
         #region Constructors 
         public Mat4x4(Vector4 column0, Vector4 column1, Vector4 column2, Vector4 column3)
         {
-            m00 = column0.x; m10 = column0.y; m20 = column0.z; m30 = column0.w;
-            m01 = column1.x; m11 = column1.y; m21 = column1.z; m31 = column1.w;
-            m02 = column2.x; m12 = column2.y; m22 = column2.z; m32 = column2.w;
-            m03 = column3.x; m13 = column3.y; m23 = column3.z; m33 = column3.w;
+            m00 = column0.X; m10 = column0.Y; m20 = column0.Z; m30 = column0.W;
+            m01 = column1.X; m11 = column1.Y; m21 = column1.Z; m31 = column1.W;
+            m02 = column2.X; m12 = column2.Y; m22 = column2.Z; m32 = column2.W;
+            m03 = column3.X; m13 = column3.Y; m23 = column3.Z; m33 = column3.W;
         }
 
         public Mat4x4(Matrix4x4 unityMatrix)
         {
-            m00 = unityMatrix.m00; m10 = unityMatrix.m10; m20 = unityMatrix.m20; m30 = unityMatrix.m30;
-            m01 = unityMatrix.m01; m11 = unityMatrix.m11; m21 = unityMatrix.m21; m31 = unityMatrix.m31;
-            m02 = unityMatrix.m02; m12 = unityMatrix.m12; m22 = unityMatrix.m22; m32 = unityMatrix.m32;
-            m03 = unityMatrix.m03; m13 = unityMatrix.m13; m23 = unityMatrix.m23; m33 = unityMatrix.m33;
+            m00 = unityMatrix.M11; m10 = unityMatrix.M21; m20 = unityMatrix.M31; m30 = unityMatrix.M41;
+            m01 = unityMatrix.M12; m11 = unityMatrix.M22; m21 = unityMatrix.M32; m31 = unityMatrix.M42;
+            m02 = unityMatrix.M13; m12 = unityMatrix.M23; m22 = unityMatrix.M33; m32 = unityMatrix.M43;
+            m03 = unityMatrix.M14; m13 = unityMatrix.M24; m23 = unityMatrix.M34; m33 = unityMatrix.M44;
         }
         #endregion
 
@@ -105,10 +181,10 @@ namespace CustomMath
         public static Vector4 operator *(Mat4x4 lhs, Vector4 vector)
             {
                 return new Vector4(
-                    lhs.m00 * vector.x + lhs.m01 * vector.y + lhs.m02 * vector.z + lhs.m03 * vector.w,
-                    lhs.m10 * vector.x + lhs.m11 * vector.y + lhs.m12 * vector.z + lhs.m13 * vector.w,
-                    lhs.m20 * vector.x + lhs.m21 * vector.y + lhs.m22 * vector.z + lhs.m23 * vector.w,
-                    lhs.m30 * vector.x + lhs.m31 * vector.y + lhs.m32 * vector.z + lhs.m33 * vector.w
+                    lhs.m00 * vector.X + lhs.m01 * vector.Y + lhs.m02 * vector.Z + lhs.m03 * vector.W,
+                    lhs.m10 * vector.X + lhs.m11 * vector.Y + lhs.m12 * vector.Z + lhs.m13 * vector.W,
+                    lhs.m20 * vector.X + lhs.m21 * vector.Y + lhs.m22 * vector.Z + lhs.m23 * vector.W,
+                    lhs.m30 * vector.X + lhs.m31 * vector.Y + lhs.m32 * vector.Z + lhs.m33 * vector.W
                 );
             }
 
@@ -139,20 +215,20 @@ namespace CustomMath
 
             public static bool operator ==(Mat4x4 lhs, Mat4x4 rhs)
             { 
-                lhs.Equals(rhs);
+                return lhs.Equals(rhs);
             }
             public static bool operator !=(Mat4x4 lhs, Mat4x4 rhs)
             { 
-                !lhs.Equals(rhs);
+                return !lhs.Equals(rhs);
             }
 
             public static implicit operator Matrix4x4(Mat4x4 m)
             {
                 Matrix4x4 unityMat = new Matrix4x4();
-                unityMat.m00 = m.m00; unityMat.m10 = m.m10; unityMat.m20 = m.m20; unityMat.m30 = m.m30;
-                unityMat.m01 = m.m01; unityMat.m11 = m.m11; unityMat.m21 = m.m21; unityMat.m31 = m.m31;
-                unityMat.m02 = m.m02; unityMat.m12 = m.m12; unityMat.m22 = m.m22; unityMat.m32 = m.m32;
-                unityMat.m03 = m.m03; unityMat.m13 = m.m13; unityMat.m23 = m.m23; unityMat.m33 = m.m33;
+                unityMat.M11 = m.m00; unityMat.M21 = m.m10; unityMat.M31 = m.m20; unityMat.M41 = m.m30;
+                unityMat.M12 = m.m01; unityMat.M22 = m.m11; unityMat.M32 = m.m21; unityMat.M42 = m.m31;
+                unityMat.M13 = m.m02; unityMat.M23 = m.m12; unityMat.M33 = m.m22; unityMat.M43 = m.m32;
+                unityMat.M14 = m.m03; unityMat.M24 = m.m13; unityMat.M34 = m.m23; unityMat.M44 = m.m33;
                 return unityMat;
             }
 
@@ -184,7 +260,21 @@ namespace CustomMath
         }
         public static Mat4x4 Inverse(Mat4x4 m) 
         {
-            Mat4x4 det = m.determinant;
+            float s0 = m.m00 * m.m11 - m.m10 * m.m01;
+            float s1 = m.m00 * m.m21 - m.m20 * m.m01;
+            float s2 = m.m00 * m.m31 - m.m30 * m.m01;
+            float s3 = m.m10 * m.m21 - m.m20 * m.m11;
+            float s4 = m.m10 * m.m31 - m.m30 * m.m11;
+            float s5 = m.m20 * m.m31 - m.m30 * m.m21;
+
+            float c0 = m.m02 * m.m13 - m.m12 * m.m03;
+            float c1 = m.m02 * m.m23 - m.m22 * m.m03;
+            float c2 = m.m02 * m.m33 - m.m32 * m.m03;
+            float c3 = m.m12 * m.m23 - m.m22 * m.m13;
+            float c4 = m.m12 * m.m33 - m.m32 * m.m13;
+            float c5 = m.m22 * m.m33 - m.m32 * m.m23;
+
+            float det = s0 * c5 - s1 * c4 + s2 * c3 + s3 * c2 - s4 * c1 + s5 * c0;
 
             float invDet = 1.0f / det;
             Mat4x4 res;
@@ -224,8 +314,10 @@ namespace CustomMath
 
         public static Mat4x4 LookAt(Vec3 from, Vec3 to, Vec3 up)
         {
-            Vec3 zAxis = Vec3.Normalize(from - to);
-            Vec3 xAxis = Vec3.Normalize(Vec3.Cross(up, zAxis));
+            Vec3 zAxis = from-to;
+            zAxis.Normalize();
+            Vec3 xAxis = Vec3.Cross(up, zAxis);
+            xAxis.Normalize();
             Vec3 yAxis = Vec3.Cross(zAxis, xAxis);
 
             Mat4x4 res = Identity;
@@ -294,6 +386,7 @@ namespace CustomMath
                 case 1: return new Vector4(m10, m11, m12, m13);
                 case 2: return new Vector4(m20, m21, m22, m23);
                 case 3: return new Vector4(m30, m31, m32, m33);
+                default: return Vector4.Zero;
             }
         }
 
@@ -335,10 +428,10 @@ namespace CustomMath
         {
             switch (index)
             {
-                case 0: m00 = column.x; m10 = column.y; m20 = column.z; m30 = column.w; break;
-                case 1: m01 = column.x; m11 = column.y; m21 = column.z; m31 = column.w; break;
-                case 2: m02 = column.x; m12 = column.y; m22 = column.z; m32 = column.w; break;
-                case 3: m03 = column.x; m13 = column.y; m23 = column.z; m33 = column.w; break;
+                case 0: m00 = column.X; m10 = column.Y; m20 = column.Z; m30 = column.W; break;
+                case 1: m01 = column.X; m11 = column.Y; m21 = column.Z; m31 = column.W; break;
+                case 2: m02 = column.X; m12 = column.Y; m22 = column.Z; m32 = column.W; break;
+                case 3: m03 = column.X; m13 = column.Y; m23 = column.Z; m33 = column.W; break;
             }
         }
 
@@ -346,10 +439,10 @@ namespace CustomMath
         {
             switch (index)
             {
-                case 0: m00 = row.x; m01 = row.y; m02 = row.z; m03 = row.w; break;
-                case 1: m10 = row.x; m11 = row.y; m12 = row.z; m13 = row.w; break;
-                case 2: m20 = row.x; m21 = row.y; m22 = row.z; m23 = row.w; break;
-                case 3: m30 = row.x; m31 = row.y; m32 = row.z; m33 = row.w; break;
+                case 0: m00 = row.X; m01 = row.Y; m02 = row.Z; m03 = row.W; break;
+                case 1: m10 = row.X; m11 = row.Y; m12 = row.Z; m13 = row.W; break;
+                case 2: m20 = row.X; m21 = row.Y; m22 = row.Z; m23 = row.W; break;
+                case 3: m30 = row.X; m31 = row.Y; m32 = row.Z; m33 = row.W; break;
             }
         }
 
@@ -360,7 +453,7 @@ namespace CustomMath
 
         public bool ValidTRS()
         {
-            return Mathf.Abs(determinant) > 1e-5f;
+            return UnityEngine.Mathf.Abs(determinant) > 1e-5f;
         }
         #endregion
 
@@ -369,7 +462,7 @@ namespace CustomMath
             {
                 return m00 == other.m00 && m10 == other.m10 && m20 == other.m20 && m30 == other.m30 &&
                        m01 == other.m01 && m11 == other.m11 && m21 == other.m21 && m31 == other.m31 &&
-                       m02 == other.m02 && m12 == other.m12 && m22 == other.m22 && m32 = other.m32 &&
+                       m02 == other.m02 && m12 == other.m12 && m22 == other.m22 && m32 == other.m32 &&
                        m03 == other.m03 && m13 == other.m13 && m23 == other.m23 && m33 == other.m33;
             }
 
@@ -387,6 +480,8 @@ namespace CustomMath
             }
 
             public override string ToString()
-            {}
+            {
+                return "hola";
+            }
     }
 }
